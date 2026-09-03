@@ -1,0 +1,5 @@
+# The core pipeline (fetch_fossil_data.py) uses only the Python standard library —
+# nothing to install. Python 3.9+ recommended.
+#
+# The optional full-history PyPI path (bigquery_pypi.py) needs Google BigQuery:
+google-cloud-bigquery>=3.0

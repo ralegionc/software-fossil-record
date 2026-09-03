@@ -1,0 +1,72 @@
+# .github/workflows/refresh-fossils.yml
+# Re-runs the fossil-record pipeline on a schedule so the visualization stays
+# current, then commits the regenerated data + live HTML back to the repo.
+#
+# SETUP
+#   1. Put this file at  .github/workflows/refresh-fossils.yml
+#   2. (optional) add a repo secret STACK_OVERFLOW_KEY  -> Settings > Secrets and
+#      variables > Actions. Without it the run still works but hits the anonymous
+#      Stack Exchange throttle; the pipeline caches + backs off, so it recovers.
+#   3. (optional) enable GitHub Pages on the repo to publish the page.
+#
+# The BigQuery step (bigquery_pypi.py) is intentionally NOT run in CI — it needs
+# GCP credentials and can cost money. Run it locally when you want deep PyPI history.
+
+name: Refresh Fossil Record
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"      # 06:00 UTC on the 1st of every month
+  workflow_dispatch: {}       # ...and a manual "Run workflow" button
+
+permissions:
+  contents: write             # allow the job to commit regenerated files
+
+concurrency:
+  group: refresh-fossils
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Core pipeline is stdlib-only; nothing to install. (requirements.txt is for
+      # the local-only BigQuery step.)
+      - name: Regenerate fossil record from live data
+        env:
+          SO_KEY: ${{ secrets.STACK_OVERFLOW_KEY }}
+        run: |
+          if [ -n "$SO_KEY" ]; then
+            python fetch_fossil_data.py --so-key "$SO_KEY"
+          else
+            python fetch_fossil_data.py
+          fi
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name  "fossil-record-bot"
+          git config user.email "actions@github.com"
+          git add fossil-data.json software-fossil-record.live.html cache/ || true
+          if git diff --cached --quiet; then
+            echo "No changes — the strata held steady this month."
+          else
+            git commit -m "chore: refresh fossil record ($(date -u +%Y-%m-%d))"
+            git push
+          fi
+
+      # Optional: publish software-fossil-record.live.html via GitHub Pages.
+      # Uncomment and enable Pages (Settings > Pages > source: GitHub Actions).
+      # - name: Upload Pages artifact
+      #   uses: actions/upload-pages-artifact@v3
+      #   with:
+      #     path: .
+      # - name: Deploy to Pages
+      #   uses: actions/deploy-pages@v4
