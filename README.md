@@ -1,165 +1,65 @@
 # The Archaeology of Forgotten Software
 
-**A fossil record of programming languages, frameworks and libraries, built from
-real download and release data and rendered as a phylogeny in stratigraphic time.**
+Do you know Backbone, Grunt or Bower? A few years ago, half the web was built with them. Today hardly anyone starts a new project with them.
 
-Software ecosystems behave like ecosystems. Technologies radiate into empty niches,
-compete, get outcompeted, and go extinct. Some persist long after their moment as
-living fossils, still downloaded millions of times a week by build systems nobody
-has looked at in a decade.
+Software has a history, just like living things. New kinds appear, spread, are pushed out and die. **I drew that history as layers of rock, using real download numbers for 59 pieces of software.**
 
-That story is usually told anecdotally. This project measures it: 59 specimens
-across 15 clades and two ecosystems, tracked year by year from real npm and PyPI
-registry data, with extinction dated from last release rather than from opinion.
+## Take a look
 
-The output is a self-contained interactive visualisation. Time runs downward like
-sediment. Each vein's width is that technology's popularity in that year. Extinct
-species are sealed with a dagger at their year of death.
+Download the project and open [index.html](index.html) in your browser. It's a single file and works without the internet.
 
-```
-$ python pipeline/mine_registry.py && python pipeline/assemble.py
+- Time runs downwards, like layers in the ground.
+- Each coloured vein is one piece of software. The wider it is, the more downloads it had that year.
+- A dagger † marks the year it died.
+- Hover over a vein to see its relatives, and click it to read its story.
 
-  specimens        59       across JS and Python ecosystems
-  clades           15       dom, util, mvc, component, build, lang, date,
-                            test, server, meta, pyweb, pyml, ...
-  years            2015-2026
-  eras              6
-  events           11       dated ecosystem-level shifts
-  roots             4       ancestral lineages
-  extinct           7       dated by last release
+## Where the numbers come from
 
-  note: 2026 value annualized from Jan 1 to Jul 16 actuals
-```
+If a programmer needs a ready-made building block, they usually get it from a central collection: **npm** for JavaScript, **PyPI** for Python. Both publish how often something is downloaded and when each new version came out. My program collects that for every year and puts it all into one file.
 
----
+**When is software dead?** You could argue about that forever. So I use a rule: it died with its last version. That's in the records, and nobody has to have an opinion.
 
-## Why this is interesting
+## Living fossils
 
-**Extinction is dated from evidence, not from vibes.** A package dies on its last
-release, which the registry records. Nobody has to agree that a framework is
-"dead" for it to be marked dead, and the epitaph field records what replaced it.
+The most interesting ones aren't dead at all. **jQuery** came out in 2006. For years people have been saying it's out of date. But it's being downloaded *more* than ever before. Its best year is the latest one in my data.
 
-**Living fossils are the interesting category, and they fall out of the data.**
-jQuery is marked `living-fossil`: born 2006, no death date, and its peak download
-year is **2026**, the most recent year in the record. It is more downloaded now
-than at any point in its history, two decades after the arguments about it ended.
-Popularity and relevance are different measurements and this makes the gap visible.
+How can that be? Because downloads aren't the same as fans. A huge number of old websites and tools still depend on it, and automatic systems download it again and again. That's exactly what makes it a living fossil: like a shark, old and still everywhere.
 
-**Two ecosystems on one axis.** npm and PyPI have different registry semantics and
-different download-counting conventions. Normalising them into one stratigraphic
-chart is most of the work, and it is what allows cross-ecosystem lineages to be
-drawn at all.
+## Try it yourself
 
-**The visualisation is self-contained.** One HTML file, no server, no build step,
-no CDN. Open it in a browser and it works, including offline.
-
----
-
-## What a specimen records
-
-Each of the 59 carries a full life history, not just a popularity curve.
-
-| Field | Meaning |
-|---|---|
-| `born`, `death` | First and last release year; `death: null` means still living |
-| `status` | living, `living-fossil`, declining, extinct |
-| `clade`, `parent`, `eco` | Position in the phylogeny and which ecosystem |
-| `peak_year`, `peak_val` | When it was most downloaded, and how much |
-| `golden_age` | The span where it dominated its niche |
-| `n_versions`, `first_release`, `last_release` | Release cadence |
-| `dl`, `releases_by_year`, `latest_dl` | The year-by-year series the chart is drawn from |
-| `current_pulse` | Whether it still shows release activity |
-| `epitaph`, `replaced`, `note` | What killed it and what took over |
-
-## Architecture
-
-```
-   npm registry API  ---\
-   PyPI registry API ----+--> pipeline/mine_registry.py
-   Stack Overflow    ---/         -> data/npm_registry.json
-   (GitHub optional)               -> data/pypi_registry.json
-                                          |
-   Google BigQuery public PyPI dataset    |    pipeline/bigquery_pypi.py
-   (optional, full multi-year history) ---+    pipeline/dist_fetch.py
-                                          |    pipeline/fetch_fossil_data.py
-                                          v
-                              pipeline/assemble.py      merge into specimens
-                              pipeline/enrich.py        clades, parents, eras
-                              pipeline/enrich2.py       epitaphs, replacements
-                                          |
-                                          v
-                                  data/fossil_data.json
-                                          |
-                                          v
-                                      index.html        self-contained viewer
-```
-
-`.github/workflows/refresh-fossils.yml` re-runs the pipeline on a schedule so the
-record stays current without manual intervention.
-
-## Running it
-
-Just to look at it, open `index.html`. Hover a stratum to light up its lineage,
-click to exhume its record, filter by category, search for a fossil, toggle the
-lineage links.
-
-To regenerate from live registry data:
+To collect the numbers again:
 
 ```bash
+git clone https://github.com/ralegionc/software-fossil-record
+cd software-fossil-record
 pip install -r requirements.txt
-python pipeline/mine_registry.py     # pull npm + PyPI
-python pipeline/assemble.py          # merge into specimens
-python pipeline/enrich.py            # clades, parents, eras
-python pipeline/enrich2.py           # epitaphs and replacements
+python pipeline/mine_registry.py
+python pipeline/assemble.py
+python pipeline/enrich.py
+python pipeline/enrich2.py
 ```
 
-The core pipeline needs no credentials. `pipeline/bigquery_pypi.py` is optional and
-pulls full multi-year PyPI history from Google's public BigQuery dataset, which
-needs a GCP project with billing enabled for query costs.
+You don't need an account.
 
-## Layout
+## What it can't tell you
 
-| Path | Contents |
+- **Downloads aren't people.** Much of it comes from machines that build software automatically.
+- **I chose the 59 myself.** So it's a collection of well-known names. What's *truly* forgotten is missing, of course.
+- **Finished isn't dead.** A small tool that works perfectly doesn't need a new version, and my rule can't see the difference.
+- **2026 is a projection,** based on the numbers from January to mid-July.
+
+## Finding your way around the code
+
+| File | What it does |
 |---|---|
-| `index.html` | The visualisation, self-contained |
-| `data/fossil_data.json` | The assembled record: specimens, clades, eras, events |
-| `data/npm_registry.json`, `data/pypi_registry.json` | Raw mined registry data |
-| `pipeline/mine_registry.py` | Registry mining, the main ingest |
-| `pipeline/assemble.py` | Merge sources into specimens |
-| `pipeline/enrich.py`, `enrich2.py` | Phylogeny, epitaphs, replacements |
-| `pipeline/bigquery_pypi.py` | Optional full PyPI history via BigQuery |
-| `pipeline/fetch_fossil_data.py`, `dist_fetch.py` | Earlier fetchers, kept for reference |
-| `.github/workflows/refresh-fossils.yml` | Scheduled refresh |
+| `pipeline/mine_registry.py` | Gets the numbers from npm and PyPI |
+| `pipeline/assemble.py` | Puts them together |
+| `pipeline/enrich.py` | Adds relatives and eras |
+| `pipeline/enrich2.py` | Adds what killed each one |
+| `index.html` | The picture |
 
-## Limitations
+Start with `mine_registry.py`. Asking a website for data like this is a very useful thing to learn.
 
-**Downloads are not usage.** npm and PyPI download counts are dominated by CI
-systems and mirrors, not humans choosing a library. A package can show rising
-downloads purely because it sits in a widely-cached dependency tree. The jQuery
-result above is real and is also partly this.
+## Want the details?
 
-**59 specimens is a curated sample, not a census.** They were chosen to trace
-recognisable lineages, which biases toward technologies that mattered enough to be
-remembered. Genuinely forgotten software is, by construction, underrepresented in a
-fossil record of forgotten software.
-
-**Extinction by last release is a proxy.** A stable, finished library that needs no
-changes looks identical to an abandoned one. `current_pulse` partly compensates and
-does not solve it.
-
-**2026 is annualised** from January 1 to July 16 actuals, so the final year of every
-series is an extrapolation and should not be read as observed.
-
-## Roadmap
-
-- Widen the specimen set with a systematic sampling rule rather than curation
-- Separate CI traffic from human installs where the registry exposes it, which is
-  the single biggest improvement available to the download signal
-- Add ecosystem three, most likely crates.io or Maven, to test whether the clade
-  structure generalises beyond JS and Python
-- Date extinctions against deprecation notices and archive flags rather than last
-  release alone
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+The [technical write-up](docs/TECHNICAL.md) lists every field that's stored for each piece of software.
